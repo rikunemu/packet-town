@@ -1,3 +1,5 @@
+import { street } from "./street";
+import { unlocked, facilities } from "./district";
 import { readLayout, recordBest } from "./layouts";
 import Phaser from "phaser";
 import { Town } from "./art";
@@ -30,6 +32,11 @@ function save(name: string, value: unknown) {
     return false;
   }
 }
+const townKey = "packet-town-plots-v1";
+const updateStreet = street(el("footer"), read(townKey), (plots) =>
+  save(townKey, plots),
+);
+const totalStars = () => levels.reduce((s, _, i) => s + (scores[i] || 0), 0);
 const scores: Record<string, number> = {};
 try {
   const previous = JSON.parse(read(key) ?? "{}");
@@ -185,15 +192,9 @@ function refreshHeader() {
     ),
   );
   select.selectedIndex = index;
-  const total = levels.reduce((s, _, i) => s + (scores[i] || 0), 0);
+  const total = totalStars();
   el("#rank").textContent = "★ " + total + "/30";
-  el("footer").textContent =
-    ["小さな村", "住宅街", "商業都市", "未来都市"][
-      Math.min(3, Math.floor(total / 10))
-    ] +
-    "　🌲" +
-    levels.map((_, i) => ["🌱", "🏠", "🏢", "🏰"][scores[i] || 0]).join("") +
-    "🌲";
+  updateStreet(total);
   el("h1").textContent = l.title;
   el("#goal").textContent =
     "青いサーバー A と全ての家をつなごう。" +
@@ -268,6 +269,7 @@ el("#run").onclick = async () => {
       .join("　");
     return;
   }
+  const before = unlocked(totalStars());
   scores[id(index)] = Math.max(scores[id(index)] || 0, result.stars);
   const improved = layouts[index] && recordBest(index, layouts[index], board);
   const saved = save(key, scores);
@@ -278,7 +280,10 @@ el("#run").onclick = async () => {
   refreshHeader();
   popup(
     "通信成功！ " + "★".repeat(result.stars),
-    result.cost +
+    (unlocked(totalStars()) > before
+      ? facilities[before].name + "を解放！ 下の街で移動できます。\n"
+      : "") +
+      result.cost +
       "G で全ての家に届きました。" +
       (improved ? "自己ベストを更新！\n" : "") +
       (maps[index].remote.length
