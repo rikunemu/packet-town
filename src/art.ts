@@ -1,135 +1,95 @@
 import Phaser from "phaser";
-export function backdrop(scene: Phaser.Scene) {
-  const texture = scene.textures.createCanvas("sky", 360, 640)!;
-  const c = texture.context;
-  const sky = c.createLinearGradient(0, 0, 0, 640);
-  ["#090f39", "#352069", "#a04b91", "#ff9584", "#522775"].forEach((v, i) =>
-    sky.addColorStop(i / 4, v),
-  );
-  c.fillStyle = sky;
-  c.fillRect(0, 0, 360, 640);
-  let seed = 39;
-  function rand() {
-    seed = (seed * 16807) % 2147483647;
-    return seed / 2147483647;
+import { neighbors, type Level } from "./model";
+export class Town extends Phaser.Scene {
+  g!: Phaser.GameObjects.Graphics;
+  create() {
+    this.g = this.add.graphics();
+    this.game.events.emit("readyTown");
   }
-  for (let i = 0; i < 200; i++) {
-    const x = rand() * 360,
-      y = rand() * 525,
-      r = rand() ** 4 * 2 + 0.7;
-    c.fillStyle = i % 3 ? "#ffffff96" : "#93edff";
-    c.fillRect(x, y, r, r);
-    if (i % 19 === 0) {
-      c.fillRect(x - 3, y, 7, 1);
-      c.fillRect(x, y - 3, 1, 7);
+  paint(l: Level, b: number[], packet = -1) {
+    const g = this.g.clear();
+    const ink = 0x213c4c;
+    const rect = (x: number, y: number, w: number, h: number, c: number) =>
+      g.fillStyle(c).fillRect(x, y, w, h);
+    const active = (i: number) =>
+      b[i] || i === l.start || l.homes.includes(i) || l.remote.includes(i);
+    for (let i = 0; i < 20; i++) {
+      const x = (i % 5) * 40,
+        y = Math.floor(i / 5) * 40;
+      rect(x, y, 40, 40, i % 2 ? 0x9bdb84 : 0x8ed17e);
+      for (let j = 0; j < 5; j++) {
+        const a = x + ((i * 7 + j * 13) % 36),
+          d = y + ((j * 17 + i * 11) % 36);
+        rect(a, d, 3, 2, 0x65b977);
+        rect(a + 1, d - 1, 1, 2, j === 1 ? 0xfff59b : 0xbce891);
+      }
     }
-  }
-  c.save();
-  c.translate(274, 302);
-  c.rotate(-0.35);
-  const ring = () => {
-    c.beginPath();
-    c.ellipse(0, 0, 103, 17, 0, 0, Math.PI * 2);
-    c.strokeStyle = "#ffdfa5";
-    c.lineWidth = 5;
-    c.stroke();
-  };
-  ring();
-  c.save();
-  c.beginPath();
-  c.arc(0, 0, 60, 0, Math.PI * 2);
-  c.clip();
-  const planet = c.createLinearGradient(0, -60, 0, 60);
-  planet.addColorStop(0, "#ffe0a0");
-  planet.addColorStop(0.48, "#fd8f79");
-  planet.addColorStop(1, "#8b396e");
-  c.fillStyle = planet;
-  c.fillRect(-60, -60, 120, 120);
-  c.fillStyle = "#ffa486";
-  for (const y of [-28, -19, 8, 31]) c.fillRect(-60, y, 120, 5);
-  c.restore();
-  c.beginPath();
-  c.rect(-110, 0, 220, 29);
-  c.clip();
-  ring();
-  c.restore();
-  for (const [i, col] of [
-    "#8c467d",
-    "#552865",
-    "#231545",
-    "#110e32",
-  ].entries()) {
-    c.fillStyle = col;
-    for (let x = 0; x < 360; x += 4) {
-      const y =
-        440 +
-        i * 52 -
-        115 * Math.pow(Math.abs(x - 180) / 180, 2) +
-        15 * Math.sin(x * 0.052 + i) +
-        rand() * 10;
-      c.fillRect(x, Math.floor(y / 4) * 4, 4, 640);
+    for (let i = 0; i < 20; i++) {
+      const x = (i % 5) * 40 + 20,
+        y = Math.floor(i / 5) * 40 + 20;
+      if (active(i))
+        for (const n of neighbors(i).filter(active)) {
+          const dx = Math.sign((n % 5) - (i % 5)),
+            dy = Math.sign(Math.floor(n / 5) - Math.floor(i / 5));
+          for (const r of [4, 2])
+            rect(
+              x - r + Math.min(0, dx * 20),
+              y - r + Math.min(0, dy * 20),
+              2 * r + 20 * Math.abs(dx),
+              2 * r + 20 * Math.abs(dy),
+              r === 4 ? ink : 0xffcf52,
+            );
+        }
+      const box = (a: number, d: number, w: number, h: number, c: number) => {
+        rect(x + a - 1, y + d - 1, w + 2, h + 2, ink);
+        rect(x + a, y + d, w, h, c);
+      };
+      if (l.trees.includes(i)) {
+        rect(x - 11, y + 10, 23, 4, 0x60ac69);
+        box(-2, 4, 5, 9, 0xa96c41);
+        for (let j = 0; j < 3; j++) {
+          const w = 11 - j * 2,
+            t = 4 - j * 7;
+          box(-w, t, w * 2, 5, 0x167361);
+          rect(x - w + 2, y + t - 3, 2 * w - 4, 6, 0x249661);
+          rect(x - w + 3, y + t - 3, w - 2, 3, 0x67c456);
+        }
+      } else if (i === l.start || b[i] >= 2) {
+        const server = i === l.start;
+        for (let j = 0; j < (server ? 3 : 1); j++) {
+          const t = (server ? 5 : -4) - j * 8;
+          box(
+            -12,
+            t,
+            24,
+            8,
+            server ? 0x427cba : b[i] === 2 ? 0x29797f : 0x9254c7,
+          );
+          rect(x - 12, y + t, 24, 2, 0xa5e5ff);
+          rect(x - 9, y + t + 4, 10, 2, ink);
+          rect(x + 6, y + t + 4, 3, 2, 0xffed76);
+        }
+        if (b[i] === 3) for (const a of [-9, 8]) rect(x + a, y - 12, 2, 9, ink);
+      } else if (active(i) && !b[i]) {
+        box(-11, -3, 22, 16, 0xffedc0);
+        box(-3, 3, 6, 10, 0xb06a48);
+        for (const a of [-9, 5]) box(a, 2, 4, 5, 0x82d9ff);
+        for (let j = 0; j < 6; j++)
+          box(
+            -14 + j * 2,
+            -4 - j * 2,
+            28 - j * 4,
+            2,
+            l.remote.includes(i) ? 0xa46ae2 : 0xef654d,
+          );
+      } else if (b[i]) box(-4, -4, 8, 8, 0xffcf52);
+      if (i === packet) {
+        box(-7, -6, 14, 11, 0xffffff);
+        for (let j = 0; j < 6; j++) {
+          rect(x - 6 + j, y - 5 + j, 2, 2, ink);
+          rect(x + 5 - j, y - 5 + j, 2, 2, ink);
+        }
+      }
     }
-  }
-  texture.refresh();
-  scene.add.image(0, 0, "sky").setOrigin(0);
-}
-export function sprites(scene: Phaser.Scene) {
-  const palette = {
-    a: "#161435",
-    b: "#e55b74",
-    c: "#ffd388",
-    d: "#fffce6",
-    e: "#6c7cbe",
-    f: "#50f2ff",
-    g: "#178ace",
-    h: "#87538f",
-    i: "#cf8ba8",
-    j: "#563566",
-  };
-  const kinds = {
-    ship: [
-      ".....a.....",
-      "....aba....",
-      "....aba....",
-      "...addda...",
-      "...afgga...",
-      "..adfffda..",
-      "..adgggda..",
-      ".abddeddba.",
-      ".abdeeedba.",
-      "abbdeeedbba",
-      "abaaeaeaaba",
-      "a..aaaaa..a",
-    ],
-    gem: [
-      "...aa...",
-      "..affa..",
-      ".adfffa.",
-      "adfffgga",
-      "afffggga",
-      ".afggga.",
-      "..agga..",
-      "...aa...",
-    ],
-    rock: [
-      "..aaaaa..",
-      ".aiiihha.",
-      "aiihhhjja",
-      "ahhjjhhja",
-      "ahjjjhhja",
-      "ahhhhjhja",
-      ".ahhjjja.",
-      "..aaaaa..",
-    ],
-  };
-  for (const [key, rows] of Object.entries(kinds)) {
-    const data = rows.map((row) =>
-      row.replace(/[a-j]/g, (ch) => String(ch.charCodeAt(0) - 97)),
-    );
-    scene.textures.generate(key, {
-      data,
-      pixelWidth: 3,
-      palette: { ...Phaser.Create.Palettes.ARNE16, ...Object.values(palette) },
-    });
   }
 }
