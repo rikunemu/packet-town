@@ -221,3 +221,21 @@ dialog::backdrop {
   border-left: 4px solid #b41440;
   line-height: 1.5;
 }
+#best:disabled {
+  color: #53666d;
+  background: #eceee9;
+  cursor: default;
+}
+#best:enabled {
+  background: #ffda66;
+}
+#storage:not(:empty) {
+  margin-top: 10px;
+  color: #942039;
+}
+@media (max-width: 410px) {
+  aside .bar button {
+    font-size: 12px;
+    padding: 8px 4px;
+  }
+}

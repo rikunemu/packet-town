@@ -1,3 +1,4 @@
+import { readLayout, recordBest } from "./layouts";
 import Phaser from "phaser";
 import { Town } from "./art";
 import { levels, daily, check, fixed, price } from "./model";
@@ -7,15 +8,53 @@ const select = document.querySelector("select")!;
 const date = new Date().toLocaleDateString("sv-SE");
 const maps = [...levels, daily(date)];
 const key = "packet-town-v1";
-let scores: Record<string, number> = {};
+
+const storageWarning = () => {
+  el("#storage").textContent =
+    "端末に保存できません。再読み込みで変更が失われる場合があります。";
+};
+function read(name: string) {
+  try {
+    return localStorage.getItem(name);
+  } catch {
+    storageWarning();
+    return null;
+  }
+}
+function save(name: string, value: unknown) {
+  try {
+    localStorage.setItem(name, JSON.stringify(value));
+    return true;
+  } catch {
+    storageWarning();
+    return false;
+  }
+}
+const scores: Record<string, number> = {};
 try {
-  scores = JSON.parse(localStorage.getItem(key) || "{}") ?? {};
+  const previous = JSON.parse(read(key) ?? "{}");
+  for (const [id, stars] of Object.entries(previous)) {
+    if (
+      typeof stars === "number" &&
+      Number.isInteger(stars) &&
+      stars >= 1 &&
+      stars <= 3
+    )
+      scores[id] = stars;
+  }
 } catch {}
+const layoutKey = (i: number) => "packet-town-layout-v1-" + i;
+const layouts = levels.map((_, i) => readLayout(i, read(layoutKey(i))));
+const lastKey = "packet-town-stage-v1";
+const last = read(lastKey);
+const restore = document.querySelector<HTMLButtonElement>("#best")!;
 const id = (i: number) => (i === levels.length ? date : String(i));
 let index = Math.max(
   0,
   maps.findIndex((_, i) => !scores[id(i)]),
 );
+if (last !== null && levels.some((_, i) => String(i) === last))
+  index = Number(last);
 let board: number[] = Array(20).fill(0),
   history: number[][] = [],
   tool = 1,
@@ -43,10 +82,9 @@ const cells = board.map((_, i) => {
   const cell = document.createElement("button");
   cell.onclick = () => {
     if (busy) return;
-    history.push(board.slice());
-    board[i] = board[i] === tool ? 0 : tool;
-    choose(tool);
-    render();
+    const next = board.slice();
+    next[i] = board[i] === tool ? 0 : tool;
+    edit(next);
   };
   el("#grid").append(cell);
   return cell;
@@ -99,8 +137,33 @@ function render(packet = -1, result?: ReturnType<typeof check>) {
     );
   });
 }
+function edit(next: number[], keepHistory = true) {
+  if (busy) return;
+  if (keepHistory) history.push(board);
+  board = next;
+  if (layouts[index]) {
+    layouts[index].draft = board.slice();
+    save(layoutKey(index), layouts[index]);
+  }
+  choose(tool);
+  render();
+}
+restore.onclick = () => {
+  const best = layouts[index]?.best;
+  if (best) edit(best.slice());
+};
+function showBest() {
+  const best = layouts[index]?.best;
+  restore.hidden = !layouts[index];
+  restore.disabled = !best || busy;
+  restore.textContent = best
+    ? "ベスト復元 " + check(levels[index], best).cost + "G"
+    : "ベスト未記録";
+}
 function load() {
-  board = Array(20).fill(0);
+  if (layouts[index]) save(lastKey, index);
+  board = layouts[index]?.draft?.slice() ?? Array(20).fill(0);
+  showBest();
   history = [];
   choose(1);
   refreshHeader();
@@ -144,13 +207,15 @@ select.onchange = () => {
 };
 el("#undo").onclick = () => {
   if (!busy) {
-    board = history.pop() ?? board;
-    choose(tool);
-    render();
+    const prev = history.pop();
+    if (prev) edit(prev, false);
   }
 };
 el("#reset").onclick = () => {
-  if (!busy) load();
+  if (!busy) {
+    choose(1);
+    edit(Array(20).fill(0));
+  }
 };
 function popup(title: string, text: string, win = false) {
   el("h2").textContent = title;
@@ -174,6 +239,7 @@ el("#next").onclick = () => {
 el("#run").onclick = async () => {
   if (busy) return;
   busy = select.disabled = true;
+  showBest();
   const result = check(maps[index], board);
   el("#tip").textContent = "パケットを送信中…";
   render();
@@ -186,6 +252,7 @@ el("#run").onclick = async () => {
       await new Promise<void>((resolve) => town.time.delayedCall(190, resolve));
     }
   busy = select.disabled = false;
+  showBest();
   render(-1, result);
   el("#tip").textContent = result.message;
   if (!result.stars) {
@@ -202,17 +269,18 @@ el("#run").onclick = async () => {
     return;
   }
   scores[id(index)] = Math.max(scores[id(index)] || 0, result.stars);
-  let saved = true;
-  try {
-    localStorage.setItem(key, JSON.stringify(scores));
-  } catch {
-    saved = false;
+  const improved = layouts[index] && recordBest(index, layouts[index], board);
+  const saved = save(key, scores);
+  if (improved) {
+    save(layoutKey(index), layouts[index]);
+    showBest();
   }
   refreshHeader();
   popup(
     "通信成功！ " + "★".repeat(result.stars),
     result.cost +
       "G で全ての家に届きました。" +
+      (improved ? "自己ベストを更新！\n" : "") +
       (maps[index].remote.length
         ? "ルーターが別の LAN へパケットを転送しました。"
         : board.includes(2)
