@@ -51,12 +51,23 @@ const cells = board.map((_, i) => {
   el("#grid").append(cell);
   return cell;
 });
-function render(packet = -1) {
+function render(packet = -1, result?: ReturnType<typeof check>) {
   const l = maps[index];
-  town.paint(l, board, packet);
+  const failure = result?.failure;
+  town.paint(l, board, packet, failure?.path);
+  el("#warning").textContent = failure ? result.message : "";
   el("#gold").textContent =
     board.reduce((c, t) => c + price[t], 0) + "G / ★★★ " + l.budget + "G";
   cells.forEach((c, i) => {
+    const mark =
+      failure?.target === i
+        ? "×"
+        : failure?.fault === i
+          ? "!"
+          : result?.routes.some((route) => route.at(-1) === i)
+            ? "✓"
+            : "";
+    c.dataset.mark = mark;
     c.disabled = fixed(l, i) || busy;
     const label =
       i === l.start
@@ -72,7 +83,19 @@ function render(packet = -1) {
                 : "空き";
     c.setAttribute(
       "aria-label",
-      Math.floor(i / 5) + 1 + "行" + ((i % 5) + 1) + "列 " + label,
+      Math.floor(i / 5) +
+        1 +
+        "行" +
+        ((i % 5) + 1) +
+        "列 " +
+        label +
+        (mark === "×"
+          ? " 通信失敗"
+          : mark === "!"
+            ? " 要修正"
+            : mark
+              ? " 通信成功"
+              : ""),
     );
   });
 }
@@ -153,15 +176,31 @@ el("#run").onclick = async () => {
   busy = select.disabled = true;
   const result = check(maps[index], board);
   el("#tip").textContent = "パケットを送信中…";
-  for (const route of result.routes)
+  render();
+  const attempts = result.failure
+    ? [...result.routes, result.failure.path]
+    : result.routes;
+  for (const route of attempts)
     for (const i of route) {
       render(i);
       await new Promise<void>((resolve) => town.time.delayedCall(190, resolve));
     }
   busy = select.disabled = false;
-  render(result.stars ? -1 : result.routes.at(-1)?.at(-1));
+  render(-1, result);
   el("#tip").textContent = result.message;
-  if (!result.stars) return;
+  if (!result.stars) {
+    el("#tip").textContent = ["× 届かなかった家", "! 修正箇所", "✓ 通信済み"]
+      .filter(
+        (_, i) =>
+          [
+            result.failure?.target != null,
+            result.failure?.fault != null,
+            result.routes.length > 0,
+          ][i],
+      )
+      .join("　");
+    return;
+  }
   scores[id(index)] = Math.max(scores[id(index)] || 0, result.stars);
   let saved = true;
   try {

@@ -60,18 +60,24 @@ export function fixed(l: Level, i: number) {
 export function check(l: Level, b: number[]) {
   const routes: number[][] = [];
   const cost = b.reduce((sum, id) => sum + price[id], 0);
-  const fail = (message: string, path: number[]) => ({
+  const fail = (
+    message: string,
+    target: number | null,
+    fault: number | null,
+    path: number[] = [],
+  ) => ({
     message,
-    routes: [...routes, path],
+    routes,
+    failure: { target, fault, path },
     stars: 0,
     cost,
   });
   const queue = [[l.start]],
     paths = new Map([[l.start, queue[0]]]);
-  let last = queue[0];
+
   for (const path of queue) {
     const i = path.at(-1)!;
-    last = path;
+
     if (l.homes.includes(i) || l.remote.includes(i)) continue;
     const links = neighbors(i).filter(
       (n) =>
@@ -82,6 +88,8 @@ export function check(l: Level, b: number[]) {
         i === l.start
           ? "送信元のポートは1つ。分岐は隣の機器で行おう。"
           : "ケーブルだけでは分岐できません。分岐点にスイッチを置こう。",
+        null,
+        i,
         path,
       );
     for (const n of links) {
@@ -96,23 +104,29 @@ export function check(l: Level, b: number[]) {
     if (!path)
       return fail(
         "未接続の家があります。縦横に隣り合うように線を延ばそう。",
-        last,
+        n,
+        null,
       );
     const routers = path.filter((i) => b[i] === 3);
     if (l.remote.includes(n) && !routers.length)
       return fail(
         "B は別のネットワーク。B に向かう途中にルーターを置こう。",
+        n,
+        null,
         path,
       );
     if (l.homes.includes(n) && routers.length)
       return fail(
         "A は送信元と同じ LAN。ルーターを通さず、分岐にはスイッチを使おう。",
-        path.slice(0, path.indexOf(routers[0]) + 1),
+        n,
+        routers[0],
+        path,
       );
     routes.push(path);
   }
   return {
     routes,
+    failure: null,
     cost,
     message: "通信成功！",
     stars: 1 + Number(cost <= l.budget + 3) + Number(cost <= l.budget),
