@@ -41,3 +41,37 @@ it("日替わり", () => {
     expect(check(levels[i], board).stars).toBe(3);
   }),
 );
+it("未接続の家に探索経路を誤表示しない", () => {
+  const b = Array(20).fill(0);
+  b[6] = 1;
+  expect(check(levels[0], b)).toMatchObject({
+    routes: [],
+    failure: { target: 9, fault: null, path: [] },
+  });
+});
+it("分岐の修正後は警告を残さない", () => {
+  const b = Array(20).fill(0);
+  b[6] = b[7] = b[8] = 1;
+  expect(check(levels[2], b).failure).toEqual({
+    target: null,
+    fault: 7,
+    path: [5, 6, 7],
+  });
+  b[7] = 2;
+  expect(check(levels[2], b).failure).toBeNull();
+});
+it("同一LANと別LANの失敗経路を成功経路から分ける", () => {
+  const b = Array(20).fill(0);
+  b[6] = 2;
+  b[7] = b[8] = 1;
+  expect(check(levels[5], b)).toMatchObject({
+    routes: [[5, 6, 1]],
+    failure: { target: 9, fault: null, path: [5, 6, 7, 8, 9] },
+  });
+  b[6] = 3;
+  expect(check(levels[5], b).failure).toEqual({
+    target: 1,
+    fault: 6,
+    path: [5, 6, 1],
+  });
+});

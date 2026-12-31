@@ -6,7 +6,7 @@ export class Town extends Phaser.Scene {
     this.g = this.add.graphics();
     this.game.events.emit("readyTown");
   }
-  paint(l: Level, b: number[], packet = -1) {
+  paint(l: Level, b: number[], packet = -1, failedPath: number[] = []) {
     const g = this.g.clear();
     const ink = 0x213c4c;
     const rect = (x: number, y: number, w: number, h: number, c: number) =>
@@ -89,6 +89,19 @@ export class Town extends Phaser.Scene {
           rect(x - 6 + j, y - 5 + j, 2, 2, ink);
           rect(x + 5 - j, y - 5 + j, 2, 2, ink);
         }
+      }
+    }
+
+    // 接続部分だけに点線を重ね、機器の絵を残す。
+    for (let k = 1; k < failedPath.length; k++) {
+      const from = failedPath[k - 1],
+        to = failedPath[k];
+      const dx = (to % 5) - (from % 5),
+        dy = Math.floor(to / 5) - Math.floor(from / 5);
+      for (const offset of [14, 20, 26]) {
+        const x = (from % 5) * 40 + 20 + dx * offset,
+          y = Math.floor(from / 5) * 40 + 20 + dy * offset;
+        rect(x - 2, y - 2, 4, 4, 0xb41440);
       }
     }
   }
