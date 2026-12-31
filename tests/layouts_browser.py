@@ -9,7 +9,7 @@ def verify(url):
         browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
         page = browser.new_page(viewport={"width": 360, "height": 800}, has_touch=True)
         page.goto(url)
-        page.wait_for_selector("canvas")
+        page.wait_for_selector("#game canvas")
         page.evaluate("""() => {
           localStorage.setItem('packet-town-v1','{"2":3}')
           localStorage.setItem('packet-town-layout-v1-0','invalid')

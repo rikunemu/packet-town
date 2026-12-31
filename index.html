@@ -7,7 +7,8 @@
   ><link rel="stylesheet" href="/src/style.css" />
   <body>
     <header>
-      <strong>🏡 Packet Town</strong><span id="rank"></span
+      <strong>🏡 Packet Town</strong
+      ><a id="rank" href="#town" aria-label="星の合計と街づくりへ"></a
       ><button id="help">？ 遊び方</button>
     </header>
     <main>
@@ -41,7 +42,12 @@
         <button id="run">▶　通信テスト</button>
       </aside>
     </main>
-    <footer></footer>
+    <footer id="town">
+      <div class="bar"><b id="district"></b><span id="target"></span></div>
+      <div id="plots"></div>
+      <div id="directions" role="status"></div>
+      <div id="townSave" role="alert"></div>
+    </footer>
     <dialog>
       <h2></h2>
       <p></p>

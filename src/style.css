@@ -74,7 +74,7 @@ select {
   position: relative;
   aspect-ratio: 5/4;
 }
-canvas,
+#game canvas,
 #grid,
 #game {
   width: 100% !important;
@@ -238,4 +238,55 @@ dialog::backdrop {
     font-size: 12px;
     padding: 8px 4px;
   }
+}
+#town {
+  letter-spacing: 0;
+  margin-bottom: 14px;
+}
+#target {
+  color: #16624e;
+  font-size: 14px;
+}
+#plots {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  margin: 12px auto;
+  border-bottom: 10px solid #476172;
+  padding-bottom: 8px;
+  background: linear-gradient(#a8e6fc 63%, #92d681 63%);
+  border-radius: 10px;
+}
+#plots button {
+  background: transparent;
+  border: 2px dashed #183c4866;
+  box-shadow: none;
+  padding: 4px 0;
+  font-size: clamp(11px, 3vw, 15px);
+  min-width: 0;
+  color: #183c48;
+}
+#plots button:disabled {
+  cursor: default;
+  opacity: 0.75;
+}
+#plots button[aria-pressed="true"],
+#plots button:enabled:hover {
+  background: #ffe08a;
+  border: 2px solid #183c48;
+}
+#plots canvas {
+  position: static;
+  width: min(90%, 91px) !important;
+  height: auto !important;
+  display: block;
+  margin: 0 auto 5px;
+  image-rendering: pixelated;
+}
+#directions,
+#townSave {
+  font-size: 13px;
+}
+#townSave {
+  color: #942039;
 }
