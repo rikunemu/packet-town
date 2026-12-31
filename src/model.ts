@@ -1,5 +1,7 @@
+import type { AddressBook } from "./ipv4";
 export const price = [0, 1, 3, 5];
 export type Level = {
+  addresses?: AddressBook;
   title: string;
   start: number;
   homes: number[];
@@ -110,14 +112,18 @@ export function check(l: Level, b: number[]) {
     const routers = path.filter((i) => b[i] === 3);
     if (l.remote.includes(n) && !routers.length)
       return fail(
-        "B は別のネットワーク。B に向かう途中にルーターを置こう。",
+        l.addresses
+          ? "× の家へ向かう経路にルーターを置こう。"
+          : "B は別のネットワーク。B に向かう途中にルーターを置こう。",
         n,
         null,
         path,
       );
     if (l.homes.includes(n) && routers.length)
       return fail(
-        "A は送信元と同じ LAN。ルーターを通さず、分岐にはスイッチを使おう。",
+        l.addresses
+          ? "× の家へはルーターを通さずに配線しよう。"
+          : "A は送信元と同じ LAN。ルーターを通さず、分岐にはスイッチを使おう。",
         n,
         routers[0],
         path,

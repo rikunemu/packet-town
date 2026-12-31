@@ -290,3 +290,30 @@ dialog::backdrop {
 #townSave {
   color: #942039;
 }
+#training {
+  background: #d9f5ff;
+  font-size: 13px;
+  padding: 6px 10px;
+  margin-left: auto;
+}
+#addresses:not(:empty),
+#analysis:not(:empty) {
+  white-space: pre-wrap;
+  border-radius: 9px;
+  background: #e0f2ff;
+  padding: 9px;
+  margin-top: 10px;
+  font: bold 14px/1.55 monospace;
+}
+#grid button[data-house]:not([data-house=""])::before {
+  content: attr(data-house);
+  position: absolute;
+  left: 1px;
+  top: 1px;
+  color: white;
+  background: #173654;
+  border: 2px solid white;
+  border-radius: 6px;
+  font: bold 16px/21px monospace;
+  width: 21px;
+}

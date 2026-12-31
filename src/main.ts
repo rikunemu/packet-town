@@ -1,3 +1,4 @@
+import { practice, explain } from "./ipv4";
 import { street } from "./street";
 import { unlocked, facilities } from "./district";
 import { readLayout, recordBest } from "./layouts";
@@ -8,7 +9,9 @@ const el = (s: string) => document.querySelector<HTMLElement>(s)!;
 const dialog = document.querySelector("dialog")!;
 const select = document.querySelector("select")!;
 const date = new Date().toLocaleDateString("sv-SE");
-const maps = [...levels, daily(date)];
+const firstPractice = levels.length + 1;
+const maps = [...levels, daily(date), ...practice];
+const training = document.querySelector<HTMLButtonElement>("#training")!;
 const key = "packet-town-v1";
 
 const storageWarning = () => {
@@ -55,7 +58,12 @@ const layouts = levels.map((_, i) => readLayout(i, read(layoutKey(i))));
 const lastKey = "packet-town-stage-v1";
 const last = read(lastKey);
 const restore = document.querySelector<HTMLButtonElement>("#best")!;
-const id = (i: number) => (i === levels.length ? date : String(i));
+const id = (i: number) =>
+  i >= firstPractice
+    ? "ipv4-" + (i - firstPractice)
+    : i === levels.length
+      ? date
+      : String(i);
 let index = Math.max(
   0,
   maps.findIndex((_, i) => !scores[id(i)]),
@@ -74,7 +82,7 @@ const hints = [
   "置いたパーツを選んで撤去。",
   "空きマスをタップして配線。縦横の隣接マスは自動でつながります。",
   "同じ LAN でケーブルを3方向以上に分ける場所に置こう。",
-  "異なる LAN を結ぶ機器。紫の家だけが通る位置に置こう。",
+  "異なる LAN を結ぶ機器。別のネットワーク宛ての通信だけが通る位置に置こう。",
 ];
 const names = ["撤去", "ケーブル", "スイッチ", "ルーター"];
 function choose(t: number) {
@@ -99,6 +107,8 @@ const cells = board.map((_, i) => {
 function render(packet = -1, result?: ReturnType<typeof check>) {
   const l = maps[index];
   const failure = result?.failure;
+  el("#analysis").textContent =
+    result && l.addresses ? explain(l.addresses) : "";
   town.paint(l, board, packet, failure?.path);
   el("#warning").textContent = failure ? result.message : "";
   el("#gold").textContent =
@@ -114,18 +124,24 @@ function render(packet = -1, result?: ReturnType<typeof check>) {
             : "";
     c.dataset.mark = mark;
     c.disabled = fixed(l, i) || busy;
+    const dest = l.addresses?.destinations.findIndex((d) => d.cell === i) ?? -1;
+    c.dataset.house = dest >= 0 ? String(dest + 1) : "";
     const label =
-      i === l.start
-        ? "送信元 A"
-        : l.homes.includes(i)
-          ? "赤い家 A"
-          : l.remote.includes(i)
-            ? "紫の家 B"
-            : l.trees.includes(i)
-              ? "木"
-              : board[i]
-                ? names[board[i]]
-                : "空き";
+      l.addresses && i === l.start
+        ? "送信元 " + l.addresses.source + "/24"
+        : l.addresses && dest >= 0
+          ? "家" + (dest + 1) + " " + l.addresses.destinations[dest].ip + "/24"
+          : i === l.start
+            ? "送信元 A"
+            : l.homes.includes(i)
+              ? "赤い家 A"
+              : l.remote.includes(i)
+                ? "紫の家 B"
+                : l.trees.includes(i)
+                  ? "木"
+                  : board[i]
+                    ? names[board[i]]
+                    : "空き";
     c.setAttribute(
       "aria-label",
       Math.floor(i / 5) +
@@ -168,7 +184,10 @@ function showBest() {
     : "ベスト未記録";
 }
 function load() {
-  if (layouts[index]) save(lastKey, index);
+  if (layouts[index]) {
+    returnIndex = index;
+    save(lastKey, index);
+  }
   board = layouts[index]?.draft?.slice() ?? Array(20).fill(0);
   showBest();
   history = [];
@@ -182,7 +201,11 @@ function refreshHeader() {
     ...maps.map(
       (m, i) =>
         new Option(
-          (i === 10 ? "日替わり" : String(i + 1).padStart(2, "0")) +
+          (i >= firstPractice
+            ? "IPv4 " + (i - firstPractice)
+            : i === levels.length
+              ? "日替わり"
+              : String(i + 1).padStart(2, "0")) +
             " " +
             m.title +
             " " +
@@ -196,12 +219,31 @@ function refreshHeader() {
   el("#rank").textContent = "★ " + total + "/30";
   updateStreet(total);
   el("h1").textContent = l.title;
-  el("#goal").textContent =
-    "青いサーバー A と全ての家をつなごう。" +
-    (l.remote.length
-      ? "赤い屋根は LAN A、紫の屋根は LAN B。"
-      : "赤い屋根は同じ LAN A です。");
+  training.textContent = l.addresses ? "本編へ" : "IPv4練習";
+  el("#addresses").textContent = l.addresses
+    ? [
+        "送信元  " + l.addresses.source + "/24",
+        ...l.addresses.destinations.map(
+          (d, i) => "家" + (i + 1) + "     " + d.ip + "/24",
+        ),
+      ].join("\n")
+    : "";
+  el("#goal").textContent = l.addresses
+    ? "送信元と家のIPアドレスを比べて配線しよう。練習の星は本編とは別です。"
+    : "青いサーバー A と全ての家をつなごう。" +
+      (l.remote.length
+        ? "赤い屋根は LAN A、紫の屋根は LAN B。"
+        : "赤い屋根は同じ LAN A です。");
 }
+let returnIndex = 0;
+training.onclick = () => {
+  if (busy) return;
+  if (index < firstPractice) {
+    const next = practice.findIndex((_, i) => !scores[id(i + firstPractice)]);
+    index = firstPractice + Math.max(0, next);
+  } else index = returnIndex;
+  load();
+};
 select.onchange = () => {
   index = select.selectedIndex;
   load();
@@ -222,6 +264,12 @@ function popup(title: string, text: string, win = false) {
   el("h2").textContent = title;
   el("dialog p").textContent = text;
   el("#next").hidden = !win;
+  el("#next").textContent =
+    index === maps.length - 1
+      ? "本編へ ▶"
+      : index >= firstPractice
+        ? "次の練習へ ▶"
+        : "次の街へ ▶";
   dialog.showModal();
 }
 el("#help").onclick = () =>
@@ -234,12 +282,17 @@ el("#help").onclick = () =>
 el("#close").onclick = () => dialog.close();
 el("#next").onclick = () => {
   dialog.close();
-  index = (index + 1) % maps.length;
+  index =
+    index === levels.length
+      ? 0
+      : index === maps.length - 1
+        ? returnIndex
+        : index + 1;
   load();
 };
 el("#run").onclick = async () => {
   if (busy) return;
-  busy = select.disabled = true;
+  busy = training.disabled = select.disabled = true;
   showBest();
   const result = check(maps[index], board);
   el("#tip").textContent = "パケットを送信中…";
@@ -252,7 +305,7 @@ el("#run").onclick = async () => {
       render(i);
       await new Promise<void>((resolve) => town.time.delayedCall(190, resolve));
     }
-  busy = select.disabled = false;
+  busy = training.disabled = select.disabled = false;
   showBest();
   render(-1, result);
   el("#tip").textContent = result.message;
@@ -286,11 +339,13 @@ el("#run").onclick = async () => {
       result.cost +
       "G で全ての家に届きました。" +
       (improved ? "自己ベストを更新！\n" : "") +
-      (maps[index].remote.length
-        ? "ルーターが別の LAN へパケットを転送しました。"
-        : board.includes(2)
-          ? "スイッチは同じ LAN 内の機器をつなぎます。"
-          : "同じ LAN 内の通信にはルーターが不要です。") +
+      (maps[index].addresses
+        ? "\n" + explain(maps[index].addresses!)
+        : maps[index].remote.length
+          ? "ルーターが別の LAN へパケットを転送しました。"
+          : board.includes(2)
+            ? "スイッチは同じ LAN 内の機器をつなぎます。"
+            : "同じ LAN 内の通信にはルーターが不要です。") +
       (saved ? "" : " この端末には保存できません。"),
     true,
   );
