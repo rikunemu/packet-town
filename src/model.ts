@@ -1,58 +1,120 @@
-export const WIDTH = 360,
-  HEIGHT = 640,
-  shipY = 539,
-  goal = 10;
-export type Drop = { x: number; y: number; gem: boolean };
-export function initial() {
-  return {
-    x: 180,
-    hp: 3,
-    score: 0,
-    cooldown: 0,
-    spawn: 0,
-    time: 0,
-    drops: [] as Drop[],
-  };
+export const price = [0, 1, 3, 5];
+export type Level = {
+  title: string;
+  start: number;
+  homes: number[];
+  remote: number[];
+  trees: number[];
+  budget: number;
+};
+function map(
+  title: string,
+  start: number,
+  homes: number[],
+  remote: number[],
+  trees: number[],
+  budget: number,
+): Level {
+  return { title, start, homes, remote, trees, budget };
 }
-export type State = ReturnType<typeof initial>;
-export function result(s: State) {
-  return s.score >= goal ? "win" : s.hp <= 0 ? "lost" : null;
-}
-export function step(
-  s: State,
-  target: number,
-  dt: number,
-  random = Math.random,
-) {
-  if (result(s)) return;
-  const move = dt * 430;
-  s.x = Math.max(
-    22,
-    Math.min(WIDTH - 22, s.x + Math.max(-move, Math.min(move, target - s.x))),
+export const levels = [
+  map("はじめての配線", 5, [9], [], [2, 12, 18], 3),
+  map("森のう回路", 5, [9], [], [7, 12, 17], 5),
+  map("二軒の分岐", 5, [2, 9], [], [14, 16], 5),
+  map("村の集会所", 10, [1, 9, 16], [], [3, 12], 10),
+  map("隣町への出口", 5, [], [9], [2, 13], 7),
+  map("ふたつの LAN", 5, [1], [9], [12, 17], 9),
+  map("丘の住宅街", 0, [10], [4, 14], [2, 12], 15),
+  map("森の向こう側", 15, [0, 12], [4, 19], [7, 9], 20),
+  map("港の分岐点", 9, [3, 18], [0, 15], [2, 17], 20),
+  map("街をひとつに", 10, [0, 16, 2], [4, 14, 19], [7], 21),
+];
+export function daily(date: string) {
+  let seed = Number(date.replaceAll("-", ""));
+  const rand = () => (seed = (seed * 16807) % 2147483647);
+  const base = levels[5 + (rand() % 5)];
+  const flip = rand() % 4;
+  const transform = (i: number) =>
+    (flip & 1 ? 4 - (i % 5) : i % 5) +
+    (flip & 2 ? 15 - i + (i % 5) : i - (i % 5));
+  return map(
+    "今日の配線",
+    transform(base.start),
+    base.homes.map(transform),
+    base.remote.map(transform),
+    base.trees.map(transform),
+    base.budget,
   );
-  s.cooldown = Math.max(0, s.cooldown - dt);
-  s.spawn -= dt;
-  if (s.spawn <= 0) {
-    s.drops.push({
-      x: 28 + random() * 304,
-      y: -18,
-      gem: s.time === 0 || random() < 0.48,
-    });
-    s.spawn = Math.max(0.43, 0.78 - s.time * 0.006);
+}
+export function neighbors(i: number) {
+  return [
+    i - 5,
+    i + 5,
+    ...(i % 5 ? [i - 1] : []),
+    ...(i % 5 < 4 ? [i + 1] : []),
+  ].filter((n) => n >= 0 && n < 20);
+}
+export function fixed(l: Level, i: number) {
+  return [l.start, ...l.homes, ...l.remote, ...l.trees].includes(i);
+}
+export function check(l: Level, b: number[]) {
+  const routes: number[][] = [];
+  const cost = b.reduce((sum, id) => sum + price[id], 0);
+  const fail = (message: string, path: number[]) => ({
+    message,
+    routes: [...routes, path],
+    stars: 0,
+    cost,
+  });
+  const queue = [[l.start]],
+    paths = new Map([[l.start, queue[0]]]);
+  let last = queue[0];
+  for (const path of queue) {
+    const i = path.at(-1)!;
+    last = path;
+    if (l.homes.includes(i) || l.remote.includes(i)) continue;
+    const links = neighbors(i).filter(
+      (n) =>
+        b[n] || n === l.start || l.homes.includes(n) || l.remote.includes(n),
+    );
+    if (links.length > (i === l.start ? 1 : b[i] === 1 ? 2 : 4))
+      return fail(
+        i === l.start
+          ? "送信元のポートは1つ。分岐は隣の機器で行おう。"
+          : "ケーブルだけでは分岐できません。分岐点にスイッチを置こう。",
+        path,
+      );
+    for (const n of links) {
+      if (paths.has(n)) continue;
+      const next = [...path, n];
+      paths.set(n, next);
+      queue.push(next);
+    }
   }
-  s.time += dt;
-  const speed = Math.min(305, 158 + s.time * 3);
-  const remaining: Drop[] = [];
-  for (const d of s.drops) {
-    d.y += dt * speed;
-    if (Math.hypot(s.x - d.x, shipY - d.y) < (d.gem ? 32 : 23)) {
-      if (d.gem) s.score++;
-      else if (!s.cooldown) {
-        s.hp--;
-        s.cooldown = 1.25;
-      }
-      if (result(s)) break;
-    } else if (d.y < HEIGHT + 25) remaining.push(d);
+  for (const n of [...l.homes, ...l.remote]) {
+    const path = paths.get(n);
+    if (!path)
+      return fail(
+        "未接続の家があります。縦横に隣り合うように線を延ばそう。",
+        last,
+      );
+    const routers = path.filter((i) => b[i] === 3);
+    if (l.remote.includes(n) && !routers.length)
+      return fail(
+        "B は別のネットワーク。B に向かう途中にルーターを置こう。",
+        path,
+      );
+    if (l.homes.includes(n) && routers.length)
+      return fail(
+        "A は送信元と同じ LAN。ルーターを通さず、分岐にはスイッチを使おう。",
+        path.slice(0, path.indexOf(routers[0]) + 1),
+      );
+    routes.push(path);
   }
-  s.drops = remaining;
+  return {
+    routes,
+    cost,
+    message: "通信成功！",
+    stars: 1 + Number(cost <= l.budget + 3) + Number(cost <= l.budget),
+  };
 }

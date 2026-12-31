@@ -1,190 +1,200 @@
 import Phaser from "phaser";
-import { initial, step, goal, result, WIDTH, HEIGHT, shipY } from "./model";
-import { backdrop, sprites } from "./art";
-const $ = (id: string) => document.getElementById(id)!;
-const button = (id: string) => $(id) as HTMLButtonElement;
-const key = "luna-drift:v1";
-let best = 0,
-  sound = false,
-  audio: AudioContext | undefined;
+import { Town } from "./art";
+import { levels, daily, check, fixed, price } from "./model";
+const el = (s: string) => document.querySelector<HTMLElement>(s)!;
+const dialog = document.querySelector("dialog")!;
+const select = document.querySelector("select")!;
+const date = new Date().toLocaleDateString("sv-SE");
+const maps = [...levels, daily(date)];
+const key = "packet-town-v1";
+let scores: Record<string, number> = {};
 try {
-  const data = JSON.parse(localStorage.getItem(key) ?? "{}");
-  best =
-    Number.isInteger(data.best) && data.best >= 0 && data.best <= goal
-      ? data.best
-      : 0;
-  sound = data.sound === true;
+  scores = JSON.parse(localStorage.getItem(key) || "{}") ?? {};
 } catch {}
-function save() {
-  try {
-    localStorage.setItem(key, JSON.stringify({ best, sound }));
-  } catch {}
+const id = (i: number) => (i === levels.length ? date : String(i));
+let index = Math.max(
+  0,
+  maps.findIndex((_, i) => !scores[id(i)]),
+);
+let board: number[] = Array(20).fill(0),
+  history: number[][] = [],
+  tool = 1,
+  busy = false;
+const town = new Town();
+const tools = [
+  ...document.querySelectorAll<HTMLButtonElement>("#tools button"),
+];
+const hints = [
+  "置いたパーツを選んで撤去。",
+  "空きマスをタップして配線。縦横の隣接マスは自動でつながります。",
+  "同じ LAN でケーブルを3方向以上に分ける場所に置こう。",
+  "異なる LAN を結ぶ機器。紫の家だけが通る位置に置こう。",
+];
+const names = ["撤去", "ケーブル", "スイッチ", "ルーター"];
+function choose(t: number) {
+  tool = t;
+  tools.forEach((b, i) =>
+    b.setAttribute("aria-pressed", String((i + 1) % 4 === tool)),
+  );
+  el("#tip").textContent = hints[t];
 }
-function tone(hz: number) {
-  if (!audio || !sound) return;
-  const wave = audio.createOscillator(),
-    gain = audio.createGain(),
-    now = audio.currentTime;
-  wave.frequency.value = hz;
-  gain.gain.value = 0.08;
-  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
-  wave.connect(gain).connect(audio.destination);
-  wave.start();
-  wave.stop(now + 0.24);
+tools.forEach((b, i) => (b.onclick = () => choose((i + 1) % 4)));
+const cells = board.map((_, i) => {
+  const cell = document.createElement("button");
+  cell.onclick = () => {
+    if (busy) return;
+    history.push(board.slice());
+    board[i] = board[i] === tool ? 0 : tool;
+    choose(tool);
+    render();
+  };
+  el("#grid").append(cell);
+  return cell;
+});
+function render(packet = -1) {
+  const l = maps[index];
+  town.paint(l, board, packet);
+  el("#gold").textContent =
+    board.reduce((c, t) => c + price[t], 0) + "G / ★★★ " + l.budget + "G";
+  cells.forEach((c, i) => {
+    c.disabled = fixed(l, i) || busy;
+    const label =
+      i === l.start
+        ? "送信元 A"
+        : l.homes.includes(i)
+          ? "赤い家 A"
+          : l.remote.includes(i)
+            ? "紫の家 B"
+            : l.trees.includes(i)
+              ? "木"
+              : board[i]
+                ? names[board[i]]
+                : "空き";
+    c.setAttribute(
+      "aria-label",
+      Math.floor(i / 5) + 1 + "行" + ((i % 5) + 1) + "列 " + label,
+    );
+  });
 }
-function unlock() {
-  try {
-    audio ??= new AudioContext();
-    void audio.resume();
-  } catch {}
+function load() {
+  board = Array(20).fill(0);
+  history = [];
+  choose(1);
+  refresh();
 }
-function soundLabel() {
-  button("sound").textContent = sound ? "音 ON" : "音 OFF";
-  button("sound").setAttribute("aria-pressed", String(sound));
+function refresh() {
+  const l = maps[index];
+  select.replaceChildren(
+    ...maps.map(
+      (m, i) =>
+        new Option(
+          (i === 10 ? "日替わり" : String(i + 1).padStart(2, "0")) +
+            " " +
+            m.title +
+            " " +
+            "★".repeat(scores[id(i)] || 0),
+          String(i),
+        ),
+    ),
+  );
+  select.selectedIndex = index;
+  const total = levels.reduce((s, _, i) => s + (scores[i] || 0), 0);
+  el("#rank").textContent = "★ " + total + "/30";
+  el("footer").textContent =
+    ["小さな村", "住宅街", "商業都市", "未来都市"][
+      Math.min(3, Math.floor(total / 10))
+    ] +
+    "　🌲" +
+    levels.map((_, i) => ["🌱", "🏠", "🏢", "🏰"][scores[i] || 0]).join("") +
+    "🌲";
+  el("h1").textContent = l.title;
+  el("#goal").textContent =
+    "青いサーバー A と全ての家をつなごう。" +
+    (l.remote.length
+      ? "赤い屋根は LAN A、紫の屋根は LAN B。"
+      : "赤い屋根は同じ LAN A です。");
+  render();
 }
-soundLabel();
-button("sound").onclick = () => {
-  sound = !sound;
-  save();
-  unlock();
-  tone(680);
-  soundLabel();
+select.onchange = () => {
+  index = select.selectedIndex;
+  load();
 };
-class Flight extends Phaser.Scene {
-  state = initial();
-  mode: "ready" | "play" | "pause" | "end" = "ready";
-  target = 180;
-  ship!: Phaser.GameObjects.Image;
-  jet!: Phaser.GameObjects.Rectangle;
-  keys!: Phaser.Types.Input.Keyboard.CursorKeys;
-  pool: Phaser.GameObjects.Image[] = [];
-  create() {
-    backdrop(this);
-    sprites(this);
-    this.jet = this.add.rectangle(180, 0, 10, 34, 0x4affff).setOrigin(0.5, 0);
-    this.ship = this.add.image(180, 350, "ship").setScale(1.65);
-    this.keys = this.input.keyboard!.createCursorKeys();
-    const steer = (p: Phaser.Input.Pointer) => {
-      if (this.mode === "play") this.target = p.x;
-    };
-    this.input.on("pointerdown", steer);
-    this.input.on("pointermove", (p: Phaser.Input.Pointer) => {
-      if (p.isDown) steer(p);
-    });
-    button("go").disabled = false;
-    button("go").onclick = () => {
-      button("go").blur();
-      this.startRound();
-    };
-    button("pause").onclick = () => {
-      button("pause").blur();
-      this.pauseRound();
-    };
-    this.input.keyboard!.on("keydown-ESC", () => this.pauseRound());
-    this.input.keyboard!.on("keydown-ENTER", (e: KeyboardEvent) => {
-      if (
-        !e.repeat &&
-        !(e.target instanceof HTMLButtonElement) &&
-        this.mode !== "play"
-      )
-        this.startRound();
-    });
-    this.game.events.on(Phaser.Core.Events.BLUR, () => this.pauseRound());
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden) this.pauseRound();
-    });
-    this.hud();
+el("#undo").onclick = () => {
+  if (!busy) {
+    board = history.pop() ?? board;
+    choose(tool);
+    render();
   }
-  hud() {
-    $("score").textContent = this.state.score + " / " + goal;
-    $("life").textContent =
-      "♥".repeat(this.state.hp) + "♡".repeat(3 - this.state.hp);
-    $("record").textContent = "BEST  " + best + " / " + goal;
-  }
-  startRound() {
-    unlock();
-    if (this.mode !== "pause") {
-      this.state = initial();
-      this.pool.forEach((o) => o.setVisible(false));
-    }
-    this.mode = "play";
-    this.target = this.state.x;
-    this.ship.setScale(1);
-    document.querySelector("section")!.hidden = true;
-    button("pause").disabled = false;
-    this.hud();
-  }
-  pauseRound() {
-    if (this.mode === "play") {
-      this.mode = "pause";
-      this.menu("PAUSE", "つづける");
-    }
-  }
-  menu(title: string, label: string) {
-    this.ship.alpha = 1;
-    this.jet.visible = false;
-    $("title").querySelector("h1")!.textContent = title;
-    $("title").querySelector("h1")!.style.fontSize = "19cqw";
-    $("hint").textContent = "水晶 " + this.state.score + " / " + goal;
-    button("go").textContent = label + "　▶";
-    button("pause").disabled = true;
-    document.querySelector("section")!.hidden = false;
-    this.hud();
-  }
-  update(time: number, delta: number) {
-    if (this.mode === "ready") this.ship.y = 345 + Math.sin(time / 420) * 6;
-    if (this.mode === "play") {
-      const dt = Math.min(delta, 50) / 1000,
-        s = this.state;
-      const dir =
-        Number(this.keys.right.isDown) - Number(this.keys.left.isDown);
-      if (dir) this.target = s.x + dir * dt * 330;
-      const hp = s.hp,
-        score = s.score;
-      step(s, this.target, dt);
-      if (s.hp < hp) {
-        tone(130);
-        this.cameras.main.shake(100, 0.005);
-      }
-      if (s.score > score) {
-        tone(650 + s.score * 40);
-        if (s.score > best) {
-          best = s.score;
-          save();
-        }
-      }
-      this.ship
-        .setPosition(s.x, shipY)
-        .setAlpha(s.cooldown && Math.floor(time / 90) % 2 ? 0.35 : 1);
-      while (this.pool.length < s.drops.length)
-        this.pool.push(this.add.image(0, 0, "gem"));
-      this.pool.forEach((o, i) => {
-        const d = s.drops[i];
-        o.visible = !!d;
-        if (d)
-          o.setTexture(d.gem ? "gem" : "rock")
-            .setPosition(d.x, d.y)
-            .setRotation(d.gem ? 0 : d.y * 0.012);
-      });
-      if (hp !== s.hp || score !== s.score) this.hud();
-      const end = result(s);
-      if (end) {
-        this.mode = "end";
-        this.menu(end === "win" ? "CLEAR" : "OVER", "もう一度");
-      }
-    }
-    this.jet
-      .setVisible(this.mode === "ready" || this.mode === "play")
-      .setPosition(this.ship.x, this.ship.y + this.ship.displayHeight * 0.45)
-      .setScale(1, 0.55 + 0.24 * Math.sin(time / 42));
-  }
+};
+el("#reset").onclick = () => {
+  if (!busy) load();
+};
+function popup(title: string, text: string, win = false) {
+  el("h2").textContent = title;
+  el("dialog p").textContent = text;
+  el("#next").hidden = !win;
+  dialog.showModal();
 }
+el("#help").onclick = () =>
+  popup(
+    "配線のコツ",
+    "パーツを選び、空きマスに置きます。同じものをもう一度置くと撤去できます。木は通れません。青いサーバーの出口は1つです。\n\n" +
+      hints.slice(2).join("\n") +
+      "\n\n最短ホップの経路で判定します。目標額以内で星3つ、超過3Gまでで星2つ。\n数字1〜4でパーツ選択、Tでテスト。",
+  );
+el("#close").onclick = () => dialog.close();
+el("#next").onclick = () => {
+  dialog.close();
+  index = (index + 1) % maps.length;
+  load();
+};
+el("#run").onclick = async () => {
+  if (busy) return;
+  busy = select.disabled = true;
+  const result = check(maps[index], board);
+  el("#tip").textContent = "パケットを送信中…";
+  for (const route of result.routes)
+    for (const i of route) {
+      render(i);
+      await new Promise<void>((resolve) => town.time.delayedCall(190, resolve));
+    }
+  busy = select.disabled = false;
+  render(result.stars ? -1 : result.routes.at(-1)?.at(-1));
+  el("#tip").textContent = result.message;
+  if (!result.stars) return;
+  scores[id(index)] = Math.max(scores[id(index)] || 0, result.stars);
+  let saved = true;
+  try {
+    localStorage.setItem(key, JSON.stringify(scores));
+  } catch {
+    saved = false;
+  }
+  refresh();
+  popup(
+    "通信成功！ " + "★".repeat(result.stars),
+    result.cost +
+      "G で全ての家に届きました。" +
+      (maps[index].remote.length
+        ? "ルーターが別の LAN へパケットを転送しました。"
+        : board.includes(2)
+          ? "スイッチは同じ LAN 内の機器をつなぎます。"
+          : "同じ LAN 内の通信にはルーターが不要です。") +
+      (saved ? "" : " この端末には保存できません。"),
+    true,
+  );
+};
+window.onkeydown = (e) => {
+  if (dialog.open || busy || e.target === select) return;
+  if (/^[1-4]$/.test(e.key)) choose(Number(e.key) % 4);
+  if (e.key.toLowerCase() === "t") el("#run").click();
+};
 new Phaser.Game({
-  type: Phaser.AUTO,
-  width: WIDTH,
-  height: HEIGHT,
+  type: Phaser.CANVAS,
   parent: "game",
+  width: 200,
+  height: 160,
+  scene: town,
   pixelArt: true,
-  scene: Flight,
-  backgroundColor: "#100b33",
+  banner: false,
+  callbacks: { preBoot: (game) => game.events.once("readyTown", load) },
 });
