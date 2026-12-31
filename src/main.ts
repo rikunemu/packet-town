@@ -103,9 +103,10 @@ function load() {
   board = Array(20).fill(0);
   history = [];
   choose(1);
-  refresh();
+  refreshHeader();
+  render();
 }
-function refresh() {
+function refreshHeader() {
   const l = maps[index];
   select.replaceChildren(
     ...maps.map(
@@ -136,7 +137,6 @@ function refresh() {
     (l.remote.length
       ? "赤い屋根は LAN A、紫の屋根は LAN B。"
       : "赤い屋根は同じ LAN A です。");
-  render();
 }
 select.onchange = () => {
   index = select.selectedIndex;
@@ -208,7 +208,7 @@ el("#run").onclick = async () => {
   } catch {
     saved = false;
   }
-  refresh();
+  refreshHeader();
   popup(
     "通信成功！ " + "★".repeat(result.stars),
     result.cost +
