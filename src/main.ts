@@ -1,16 +1,17 @@
+import { generateDaily, localDay } from "./daily";
 import { practice, explain } from "./ipv4";
 import { street } from "./street";
 import { unlocked, facilities } from "./district";
 import { readLayout, recordBest } from "./layouts";
 import Phaser from "phaser";
 import { Town } from "./art";
-import { levels, daily, check, fixed, price } from "./model";
+import { levels, check, fixed, price } from "./model";
 const el = (s: string) => document.querySelector<HTMLElement>(s)!;
 const dialog = document.querySelector("dialog")!;
 const select = document.querySelector("select")!;
-const date = new Date().toLocaleDateString("sv-SE");
+let date = localDay();
 const firstPractice = levels.length + 1;
-const maps = [...levels, daily(date), ...practice];
+const maps = [...levels, generateDaily(date).level, ...practice];
 const training = document.querySelector<HTMLButtonElement>("#training")!;
 const key = "packet-town-v1";
 
@@ -62,7 +63,7 @@ const id = (i: number) =>
   i >= firstPractice
     ? "ipv4-" + (i - firstPractice)
     : i === levels.length
-      ? date
+      ? "daily-v2-" + date
       : String(i);
 let index = Math.max(
   0,
@@ -184,6 +185,14 @@ function showBest() {
     : "ベスト未記録";
 }
 function load() {
+  // 日付をまたいだ進行中の盤面と評価を混ぜないよう、面を開く時だけ更新する。
+  if (index === levels.length) {
+    const today = localDay();
+    if (date !== today) {
+      date = today;
+      maps[index] = generateDaily(date).level;
+    }
+  }
   if (layouts[index]) {
     returnIndex = index;
     save(lastKey, index);
@@ -230,7 +239,8 @@ function refreshHeader() {
     : "";
   el("#goal").textContent = l.addresses
     ? "送信元と家のIPアドレスを比べて配線しよう。練習の星は本編とは別です。"
-    : "青いサーバー A と全ての家をつなごう。" +
+    : (index === levels.length ? date + " の日替わり　" : "") +
+      "青いサーバー A と全ての家をつなごう。" +
       (l.remote.length
         ? "赤い屋根は LAN A、紫の屋根は LAN B。"
         : "赤い屋根は同じ LAN A です。");
