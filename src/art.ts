@@ -80,7 +80,7 @@ export class Town extends Phaser.Scene {
             -4 - j * 2,
             28 - j * 4,
             2,
-            l.remote.includes(i) ? 0xa46ae2 : 0xef654d,
+            l.addresses ? 0x198977 : l.remote.includes(i) ? 0xa46ae2 : 0xef654d,
           );
       } else if (b[i]) box(-4, -4, 8, 8, 0xffcf52);
       if (i === packet) {
