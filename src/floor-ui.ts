@@ -67,7 +67,7 @@ export function setupFloor() {
     get("role").textContent = targets.includes(selected)
       ? "依頼の接続対象"
       : device.icon === "router"
-        ? "接続元・空きLANポート1つ"
+        ? "接続元・使用できるLAN端子は1つ"
         : "予備機・依頼の対象外";
   }
   draw();

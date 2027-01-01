@@ -378,14 +378,12 @@ nav button {
   line-height: 1.8;
   padding-left: 22px;
 }
-#equipment,
-#endpoints {
+#equipment {
   display: flex;
   gap: 6px;
   margin: 10px 0;
 }
-#equipment button,
-#endpoints button {
+#equipment button {
   flex: 1;
   padding: 10px 3px;
   font-size: 14px;
@@ -402,9 +400,7 @@ nav button {
   border-radius: 8px;
   margin: 10px 0;
 }
-#endpoints {
-  margin-bottom: 2px;
-}
+
 #startJob,
 #testJob {
   width: 100%;
@@ -531,4 +527,45 @@ nav button {
 }
 #floor p {
   font-size: 13px;
+}
+#ports,
+#swPorts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+#swPorts {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 8px 0 4px;
+}
+#network [data-port] {
+  color: #183c48;
+  font-size: 13px;
+  padding: 6px 0;
+}
+[data-port] span {
+  display: block;
+  font-size: 11px;
+  color: #17604d;
+}
+#network [data-port]:disabled {
+  background: #bce3d2;
+  color: #214455;
+  cursor: default;
+  box-shadow: none;
+}
+#portHint {
+  margin-top: 10px;
+  font-size: 13px;
+}
+#cables .bar {
+  margin-top: 9px;
+  border-top: 1px solid #92baaf;
+  padding-top: 6px;
+  font-size: 13px;
+  text-align: left;
+}
+#cables button {
+  padding: 7px;
+  flex-shrink: 0;
 }
