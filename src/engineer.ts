@@ -1,5 +1,16 @@
 import { setupFloor } from "./floor-ui";
-import { homeRequest as job, startJob, evaluateJob } from "./request";
+import {
+  homeRequest as job,
+  startJob,
+  evaluateJob,
+  changeEquipment,
+  connect,
+  disconnect,
+  peer,
+  portLabel,
+  switchPorts,
+  terminals,
+} from "./request";
 
 export function setupEngineer() {
   setupFloor();
@@ -26,37 +37,84 @@ export function setupEngineer() {
     const button = document.createElement("button");
     button.textContent = device.name + " " + device.price + "G";
     button.onclick = () => {
-      wiring.equipment = i;
+      if (!changeEquipment(wiring, i)) {
+        get("portHint").textContent =
+          "交換後に使えなくなるポートのケーブルを先に抜いてください。";
+        return;
+      }
       draw();
     };
     get("equipment").append(button);
     return button;
   });
-  const endpoints = job.devices.map((name, i) => {
-    const button = document.createElement("button");
-    button.onclick = () => {
-      wiring.connected[i] = !wiring.connected[i];
+  let selected: string | null = null;
+  function pick(port: string) {
+    if (selected === port) selected = null;
+    else if (selected === null) selected = port;
+    else {
+      const error = connect(wiring, selected, port);
+      if (error) {
+        get("portHint").textContent = error;
+        return;
+      }
       draw();
-    };
-    get("endpoints").append(button);
+      return;
+    }
+    showSelection();
+  }
+  function showSelection() {
+    get("network")
+      .querySelectorAll<HTMLButtonElement>("[data-port]")
+      .forEach((button) => {
+        button.setAttribute(
+          "aria-pressed",
+          String(button.dataset.port === selected),
+        );
+      });
+    get("portHint").textContent = selected
+      ? portLabel(selected) + " → 相手を選択。同じ端子で解除。"
+      : "空き端子を選んでください。";
+  }
+  function portButton(port: string) {
+    const button = document.createElement("button");
+    const other = peer(wiring, port);
+    button.dataset.port = port;
+    button.disabled = !!other;
+    button.textContent = portLabel(port);
+    const info = document.createElement("span");
+    info.textContent = other ? "接続済" : "空き";
+    button.append(info);
+    button.onclick = () => pick(port);
     return button;
-  });
+  }
   function draw() {
+    selected = null;
     const state = evaluateJob(wiring);
     equipment.forEach((button, i) =>
       button.setAttribute("aria-pressed", String(wiring.equipment === i)),
     );
-    endpoints.forEach((button, i) => {
-      button.setAttribute("aria-pressed", String(wiring.connected[i]));
-      button.textContent =
-        job.devices[i] +
-        "\n" +
-        (wiring.connected[i] ? "ケーブルあり" : "＋ ケーブル");
-    });
-    get("junction").textContent =
-      wiring.equipment === 0
-        ? "直結・端末1台まで"
-        : `スイッチ・端末用${state.capacity}ポート`;
+    get("ports").replaceChildren(...terminals.map(portButton));
+    get("junction").hidden = !wiring.equipment;
+    get("swPorts").replaceChildren(
+      ...switchPorts(wiring.equipment).map(portButton),
+    );
+    showSelection();
+    get("cables").replaceChildren(
+      ...wiring.cables.map(([a, b]) => {
+        const row = document.createElement("div");
+        row.className = "bar";
+        const label = portLabel(a) + " ↔ " + portLabel(b);
+        const remove = document.createElement("button");
+        remove.textContent = "抜線";
+        remove.setAttribute("aria-label", label + " を抜線");
+        remove.onclick = () => {
+          disconnect(wiring, a);
+          draw();
+        };
+        row.append(label, remove);
+        return row;
+      }),
+    );
     get("bill").textContent =
       `機器 ${job.equipment[wiring.equipment].price}G ＋ ケーブル ${state.cables}本 × 1G ＝ ${state.cost}G`;
     get("report").replaceChildren();

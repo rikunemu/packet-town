@@ -5,7 +5,7 @@ import {
   relocate,
   devices,
 } from "../src/floor-plan";
-import { startJob, evaluateJob } from "../src/request";
+import { startJob, evaluateJob, connect } from "../src/request";
 it("母屋の書斎と離れのPCを区別できる", () => {
   const initial = initialRooms();
   expect(locationName(initial[0])).toBe("母屋・書斎");
@@ -15,7 +15,7 @@ it("母屋の書斎と離れのPCを区別できる", () => {
 it("同室に移動しても端末の配線は変わらない", () => {
   const initial = initialRooms();
   const wiring = startJob();
-  wiring.connected[0] = true;
+  connect(wiring, "device0", "router");
   const moved = relocate(initial, 0, 0);
   expect(moved).toEqual([0, 0, 2, 0]);
   expect(initial[0]).toBe(1);
