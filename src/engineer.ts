@@ -1,6 +1,8 @@
+import { setupFloor } from "./floor-ui";
 import { homeRequest as job, startJob, evaluateJob } from "./request";
 
 export function setupEngineer() {
+  setupFloor();
   const get = (id: string) => document.getElementById(id)!;
   const puzzle = get("puzzle");
   const mode = get("engineer");

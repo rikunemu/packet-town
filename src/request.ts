@@ -1,9 +1,10 @@
+import { devices, targets } from "./floor-plan";
 export const homeRequest = {
-  site: "自宅・書斎",
+  site: "自宅・母屋と離れ",
   title: "空きポートは、あと1つ",
-  purpose: "書斎のPCとゲーム機を、同じ家庭内LANに有線でつなぎたいです。",
+  purpose: "仕事用PCとゲーム機を、同じ家庭内LANに有線でつなぎたいです。",
   constraint: "家庭用ルーターの空きLANポートは1つ。予算は6Gです。",
-  devices: ["書斎のPC", "ゲーム機"],
+  devices: targets.map((i) => devices[i].name),
   budget: 6,
   equipment: [
     { name: "直結", price: 0, ports: 1 },
