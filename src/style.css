@@ -348,3 +348,87 @@ dialog::backdrop {
   background: #ffe08a;
   margin-bottom: 12px;
 }
+main[hidden] {
+  display: none;
+}
+nav {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+nav button {
+  flex: 1;
+}
+#engineer {
+  grid-template-columns: 1fr 1.2fr;
+}
+#engineer section {
+  border-top: 8px solid #16735e;
+}
+#engineer h2 {
+  font-size: clamp(19px, 3vw, 25px);
+}
+#constraint,
+#network {
+  padding: 12px;
+  background: #ddf3eb;
+  border-radius: 10px;
+}
+#engineer ul {
+  line-height: 1.8;
+  padding-left: 22px;
+}
+#equipment,
+#endpoints {
+  display: flex;
+  gap: 6px;
+  margin: 10px 0;
+}
+#equipment button,
+#endpoints button {
+  flex: 1;
+  padding: 10px 3px;
+  font-size: 14px;
+  white-space: pre-line;
+}
+#network {
+  text-align: center;
+  margin: 12px 0;
+}
+#junction {
+  background: #204361;
+  color: white;
+  padding: 8px;
+  border-radius: 8px;
+  margin: 10px 0;
+}
+#endpoints {
+  margin-bottom: 2px;
+}
+#startJob,
+#testJob {
+  width: 100%;
+  background: #16735e;
+  color: white;
+  margin: 10px 0;
+}
+#report:not(:empty) {
+  padding: 10px;
+  background: white;
+  line-height: 1.7;
+  margin: 8px 0;
+}
+.passed {
+  color: #11654d;
+}
+.failed {
+  color: #a01a37;
+}
+#engineer:has(#workbench[hidden]) {
+  display: block;
+  max-width: 620px;
+  margin: auto;
+}
+#engineer[hidden]:has(#workbench[hidden]) {
+  display: none;
+}
