@@ -1,3 +1,4 @@
+import { setupEngineer } from "./engineer";
 import { decode, encode, transferKey, type Progress } from "./transfer";
 import { setupTransfer } from "./transfer-ui";
 import { arrange } from "./district";
@@ -9,6 +10,7 @@ import { readLayout, recordBest } from "./layouts";
 import Phaser from "phaser";
 import { Town } from "./art";
 import { levels, check, fixed, price } from "./model";
+const engineer = setupEngineer();
 const el = (s: string) => document.querySelector<HTMLElement>(s)!;
 const dialog = document.querySelector("dialog")!;
 const select = document.querySelector("select")!;
@@ -299,7 +301,7 @@ el("#reset").onclick = () => {
   }
 };
 function popup(title: string, text: string, win = false) {
-  el("h2").textContent = title;
+  el("dialog h2").textContent = title;
   el("dialog p").textContent = text;
   el("#next").hidden = !win;
   el("#next").textContent =
@@ -330,6 +332,7 @@ el("#next").onclick = () => {
 };
 el("#run").onclick = async () => {
   if (busy) return;
+  engineer.lock(true);
   busy = training.disabled = select.disabled = true;
   showBest();
   const result = check(maps[index], board);
@@ -343,6 +346,7 @@ el("#run").onclick = async () => {
       render(i);
       await new Promise<void>((resolve) => town.time.delayedCall(190, resolve));
     }
+  engineer.lock(false);
   busy = training.disabled = select.disabled = false;
   showBest();
   render(-1, result);
@@ -389,7 +393,7 @@ el("#run").onclick = async () => {
   );
 };
 window.onkeydown = (e) => {
-  if (dialog.open || busy || e.target === select) return;
+  if (engineer.active() || dialog.open || busy || e.target === select) return;
   if (/^[1-4]$/.test(e.key)) choose(Number(e.key) % 4);
   if (e.key.toLowerCase() === "t") el("#run").click();
 };

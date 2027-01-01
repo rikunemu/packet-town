@@ -11,7 +11,11 @@
       ><a id="rank" href="#town" aria-label="星の合計と街づくりへ"></a
       ><button id="help">？ 遊び方</button>
     </header>
-    <main>
+    <nav aria-label="ゲームモード">
+      <button id="puzzleMode" aria-pressed="true">パズル</button>
+      <button id="engineerMode" aria-pressed="false">エンジニア</button>
+    </nav>
+    <main id="puzzle">
       <section>
         <div class="bar">
           <select aria-label="ステージ"></select
@@ -44,6 +48,35 @@
         </div>
         <div id="storage" role="status"></div>
         <button id="run">▶　通信テスト</button>
+      </aside>
+    </main>
+    <main id="engineer" hidden>
+      <section>
+        <div class="bar"><b>依頼 01</b><span id="site"></span></div>
+        <h2 id="jobTitle"></h2>
+        <p id="purpose"></p>
+        <p id="constraint"></p>
+        <b>成功条件</b>
+        <ul>
+          <li>PCとゲーム機が同時に有線接続できる</li>
+          <li>機器と配線の合計が6G以内</li>
+        </ul>
+        <button id="startJob">依頼を開始 ▶</button>
+      </section>
+      <aside id="workbench" hidden>
+        <b>① 接続方法を選ぼう</b>
+        <div id="equipment"></div>
+        <p>スイッチはルーターとの接続に1ポートとケーブル1本を使います。</p>
+        <b>② 端末を押して配線しよう</b>
+        <div id="network">
+          <div>家庭用ルーター</div>
+          <div id="junction"></div>
+          <div id="endpoints"></div>
+        </div>
+        <div id="bill"></div>
+        <button id="testJob">▶ 通信テスト</button>
+        <div id="report" role="status"></div>
+        <button id="retry" hidden>最初から再挑戦</button>
       </aside>
     </main>
     <footer id="town">
