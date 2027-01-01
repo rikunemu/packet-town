@@ -171,5 +171,6 @@ export function street(
       ? `${next.name}まで あと★${next.stars - stars}`
       : "全施設を解放！";
     draw();
+    return plots;
   };
 }

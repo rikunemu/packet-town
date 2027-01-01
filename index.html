@@ -52,9 +52,27 @@
       <div id="directions" role="status"></div>
       <div id="townSave" role="alert"></div>
     </footer>
+    <button id="openTransfer">記録の引き継ぎ</button>
     <dialog>
       <h2></h2>
       <p></p>
+      <div id="transfer" hidden>
+        <label
+          >現在のコード<textarea id="outgoing" rows="2" readonly></textarea>
+        </label>
+        <button id="copy">コードをコピー</button>
+        <label
+          >移行先で貼り付け<textarea
+            id="incoming"
+            spellcheck="false"
+            rows="3"
+            placeholder="PT1.…"
+          ></textarea>
+        </label>
+        <button id="previewCode">変更内容を確認</button>
+        <div id="transferStatus" role="status"></div>
+        <button id="apply" hidden>上書きして再読み込み</button>
+      </div>
       <button id="close">閉じる</button><button id="next">次の街へ ▶</button>
     </dialog>
     <script type="module" src="/src/main.ts"></script>

@@ -317,3 +317,34 @@ dialog::backdrop {
   font: bold 16px/21px monospace;
   width: 21px;
 }
+#openTransfer {
+  display: block;
+  margin: 20px auto;
+}
+#transfer label {
+  display: block;
+  text-align: left;
+  margin: 16px 0 6px;
+}
+#transfer textarea {
+  display: block;
+  margin-top: 5px;
+  width: 100%;
+  resize: vertical;
+  font: 16px monospace;
+  word-break: break-all;
+  border: 2px solid #183c48;
+  border-radius: 8px;
+  padding: 6px;
+}
+#transferStatus {
+  white-space: pre-line;
+  text-align: left;
+  line-height: 1.55;
+  margin: 12px 0;
+  font-size: 14px;
+}
+#apply {
+  background: #ffe08a;
+  margin-bottom: 12px;
+}

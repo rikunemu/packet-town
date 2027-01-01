@@ -1,3 +1,6 @@
+import { decode, encode, transferKey, type Progress } from "./transfer";
+import { setupTransfer } from "./transfer-ui";
+import { arrange } from "./district";
 import { generateDaily, localDay } from "./daily";
 import { practice, explain } from "./ipv4";
 import { street } from "./street";
@@ -27,9 +30,27 @@ function read(name: string) {
     return null;
   }
 }
+let stored = read(transferKey);
+let imported: Progress | undefined;
+if (stored !== null) {
+  try {
+    imported = decode(stored);
+  } catch {
+    storageWarning();
+  }
+}
+// 取り込み後は全項目を一つのキーにまとめ、書き込み途中の混在を防ぐ。
+function commit(data: Progress) {
+  const code = encode(data);
+  if (localStorage.getItem(transferKey) !== stored)
+    throw new Error("別のタブで記録が更新されました");
+  localStorage.setItem(transferKey, code);
+  stored = code;
+}
 function save(name: string, value: unknown) {
   try {
-    localStorage.setItem(name, JSON.stringify(value));
+    if (imported) commit(snapshot());
+    else localStorage.setItem(name, JSON.stringify(value));
     return true;
   } catch {
     storageWarning();
@@ -37,13 +58,19 @@ function save(name: string, value: unknown) {
   }
 }
 const townKey = "packet-town-plots-v1";
-const updateStreet = street(el("footer"), read(townKey), (plots) =>
-  save(townKey, plots),
+let plots = imported?.plots;
+const updateStreet = street(
+  el("footer"),
+  plots ? JSON.stringify(plots) : read(townKey),
+  (next) => {
+    plots = next;
+    return save(townKey, next);
+  },
 );
 const totalStars = () => levels.reduce((s, _, i) => s + (scores[i] || 0), 0);
 const scores: Record<string, number> = {};
 try {
-  const previous = JSON.parse(read(key) ?? "{}");
+  const previous = imported?.scores ?? JSON.parse(read(key) ?? "{}");
   for (const [id, stars] of Object.entries(previous)) {
     if (
       typeof stars === "number" &&
@@ -55,9 +82,10 @@ try {
   }
 } catch {}
 const layoutKey = (i: number) => "packet-town-layout-v1-" + i;
-const layouts = levels.map((_, i) => readLayout(i, read(layoutKey(i))));
+const layouts =
+  imported?.layouts ?? levels.map((_, i) => readLayout(i, read(layoutKey(i))));
 const lastKey = "packet-town-stage-v1";
-const last = read(lastKey);
+const last = imported ? String(imported.stage) : read(lastKey);
 const restore = document.querySelector<HTMLButtonElement>("#best")!;
 const id = (i: number) =>
   i >= firstPractice
@@ -226,7 +254,7 @@ function refreshHeader() {
   select.selectedIndex = index;
   const total = totalStars();
   el("#rank").textContent = "★ " + total + "/30";
-  updateStreet(total);
+  plots = updateStreet(total);
   el("h1").textContent = l.title;
   training.textContent = l.addresses ? "本編へ" : "IPv4練習";
   el("#addresses").textContent = l.addresses
@@ -365,6 +393,15 @@ window.onkeydown = (e) => {
   if (/^[1-4]$/.test(e.key)) choose(Number(e.key) % 4);
   if (e.key.toLowerCase() === "t") el("#run").click();
 };
+function snapshot(): Progress {
+  return {
+    scores,
+    layouts,
+    plots: arrange(totalStars(), plots),
+    stage: returnIndex,
+  };
+}
+setupTransfer(snapshot, commit, () => busy);
 new Phaser.Game({
   type: Phaser.CANVAS,
   parent: "game",
