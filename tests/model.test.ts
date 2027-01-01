@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { levels, check, daily, fixed } from "../src/model";
+import { levels, check, fixed } from "../src/model";
 it("配線と予算", () => {
   const board = Array(20).fill(0);
   expect(check(levels[0], board).stars).toBe(0);
@@ -17,11 +17,6 @@ it("分岐", () => {
   expect(check(levels[2], board).stars).toBe(0);
   board[7] = 2;
   expect(check(levels[2], board).stars).toBe(3);
-});
-it("日替わり", () => {
-  const l = daily("2026-01-12");
-  expect(l).toEqual(daily("2026-01-12"));
-  expect(fixed(l, l.start)).toBe(true);
 });
 [
   "00000011100000000000",

@@ -31,23 +31,6 @@ export const levels = [
   map("港の分岐点", 9, [3, 18], [0, 15], [2, 17], 20),
   map("街をひとつに", 10, [0, 16, 2], [4, 14, 19], [7], 21),
 ];
-export function daily(date: string) {
-  let seed = Number(date.replaceAll("-", ""));
-  const rand = () => (seed = (seed * 16807) % 2147483647);
-  const base = levels[5 + (rand() % 5)];
-  const flip = rand() % 4;
-  const transform = (i: number) =>
-    (flip & 1 ? 4 - (i % 5) : i % 5) +
-    (flip & 2 ? 15 - i + (i % 5) : i - (i % 5));
-  return map(
-    "今日の配線",
-    transform(base.start),
-    base.homes.map(transform),
-    base.remote.map(transform),
-    base.trees.map(transform),
-    base.budget,
-  );
-}
 export function neighbors(i: number) {
   return [
     i - 5,
