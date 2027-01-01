@@ -432,3 +432,103 @@ nav button {
 #engineer[hidden]:has(#workbench[hidden]) {
   display: none;
 }
+#floor {
+  margin-top: 12px;
+  font-size: 14px;
+  border-top: 2px dashed #b6cec1;
+  padding-top: 12px;
+}
+#property {
+  margin: 10px 0;
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 12px;
+  background: #91cd89
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 63%,
+      #ead3a9 63% 68%,
+      transparent 68% 100%
+    );
+  border-radius: 10px;
+  padding: 9px;
+}
+#house,
+#annex {
+  background: #25495a;
+  display: grid;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 7px;
+  align-self: start;
+  min-width: 0;
+}
+#house {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#house > div:first-child,
+#annex > div:first-child {
+  color: white;
+  grid-column: 1/-1;
+  text-align: center;
+  padding: 3px;
+}
+.room {
+  background: repeating-linear-gradient(#fff0d4 0 12px, #f1dfbe 12px 13px);
+  padding: 5px 2px;
+  text-align: center;
+  min-height: 145px;
+  min-width: 0;
+  font-size: 12px;
+}
+.roomDevices {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 4px;
+}
+.room button {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-height: 49px;
+  width: min(100%, 76px);
+  padding: 3px 0;
+  font-size: 11px;
+  box-shadow: 0 2px #183c48;
+}
+.room svg {
+  width: 30px;
+  height: 24px;
+  shape-rendering: crispEdges;
+}
+#deviceInfo {
+  background: #def0fd;
+  border-radius: 9px;
+  padding: 8px 12px;
+  line-height: 1.6;
+}
+#role {
+  color: #16624e;
+}
+#destinations {
+  display: flex;
+  gap: 5px;
+  margin: 10px 0;
+}
+#destinations button {
+  flex: 1;
+  padding: 9px 1px;
+  font-size: 13px;
+}
+#destinations button:disabled {
+  color: #496773;
+  background: #e6eee9;
+  cursor: default;
+  box-shadow: none;
+}
+#floor p {
+  font-size: 13px;
+}

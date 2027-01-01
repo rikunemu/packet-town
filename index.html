@@ -62,6 +62,48 @@
           <li>機器と配線の合計が6G以内</li>
         </ul>
         <button id="startJob">依頼を開始 ▶</button>
+        <div id="floor">
+          <svg
+            width="0"
+            height="0"
+            aria-hidden="true"
+            style="position: absolute"
+          >
+            <symbol id="icon-pc" viewBox="0 0 20 16">
+              <path fill="#21394a" d="M1 0h18v12h-7v2h4v2H4v-2h4v-2H1z" />
+              <path fill="#53b9e4" d="M3 2h14v8H3z" />
+              <path fill="#c9f6ff" d="M4 3h6v1H6v2H4z" />
+            </symbol>
+            <symbol id="icon-pad" viewBox="0 0 20 16">
+              <path
+                fill="#21394a"
+                d="M3 2h14v2h2v4h1v7h-5v-2h-2v-2H7v2H5v2H0V8h1V4h2z"
+              />
+              <path fill="#a896ef" d="M3 5h14v5h-3V9H6v1H3z" />
+              <path fill="#fff" d="M5 5h1v4H5zM4 6h3v2H4z" />
+              <path fill="#ffda66" d="M12 7h2v2h-2zM15 5h2v2h-2z" />
+            </symbol>
+            <symbol id="icon-router" viewBox="0 0 20 16">
+              <path fill="#21394a" d="M1 1h2v6h14V1h2v6h1v8H0V7h1z" />
+              <path fill="#42b99c" d="M2 9h16v4H2z" />
+              <path fill="#fff" d="M3 10h2v2H3zM6 10h2v2H6zM9 10h2v2H9z" />
+            </symbol>
+          </svg>
+          <b>現場マップ</b>　端末を選んで確認
+          <div id="property">
+            <div id="house"><div>母屋</div></div>
+            <div id="annex"><div>離れ</div></div>
+          </div>
+          <div id="deviceInfo" role="status">
+            <b id="deviceName"></b>
+            <div id="deviceLocation"></div>
+            <div id="role"></div>
+          </div>
+          <div id="destinations" role="group" aria-label="端末の移動先"></div>
+          <p>
+            部屋を選ぶと端末を移動できます。LANの範囲は配線や設定で決まるため、移動だけでは接続状態は変わりません。
+          </p>
+        </div>
       </section>
       <aside id="workbench" hidden>
         <b>① 接続方法を選ぼう</b>
