@@ -59,6 +59,7 @@
         <b>成功条件</b>
         <ul>
           <li>PCとゲーム機が同時に有線接続できる</li>
+          <li>両端末を 192.168.1.0/24 に設定</li>
           <li>機器と配線の合計が6G以内</li>
         </ul>
         <button id="startJob">依頼を開始 ▶</button>
@@ -120,6 +121,38 @@
           <div id="cables"></div>
         </div>
         <div id="bill"></div>
+        <details id="settings">
+          <summary>③ IPv4設定・送信確認</summary>
+          <p>ルーター LAN1　192.168.1.1/24</p>
+          <div id="hosts" aria-label="送信元"></div>
+          <form id="ipForm">
+            <label
+              >IPv4アドレス<input
+                id="ip"
+                inputmode="decimal"
+                autocomplete="off"
+            /></label>
+            <label
+              >プレフィックス長（/1〜30）<input
+                id="prefix"
+                inputmode="numeric"
+                autocomplete="off"
+            /></label>
+            <label
+              >既定ゲートウェイ（空欄可）<input
+                id="gateway"
+                inputmode="decimal"
+                autocomplete="off"
+            /></label>
+            <button>設定を適用</button>
+          </form>
+          <div id="ipFeedback" role="status"></div>
+          <p>
+            宛先を押して送信経路を確認。別回線の端末へは家庭用ルーターが中継します。
+          </p>
+          <div id="destIps"></div>
+          <div id="route" role="status"></div>
+        </details>
         <button id="testJob">▶ 通信テスト</button>
         <div id="report" role="status"></div>
         <button id="retry" hidden>最初から再挑戦</button>
