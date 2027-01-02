@@ -1,3 +1,4 @@
+import { defaults, probe, type Config } from "./network";
 import { devices, targets } from "./floor-plan";
 export const homeRequest = {
   site: "自宅・母屋と離れ",
@@ -13,9 +14,9 @@ export const homeRequest = {
   ],
 };
 export type Cable = [string, string];
-export type Wiring = { equipment: number; cables: Cable[] };
+export type Wiring = { equipment: number; cables: Cable[]; configs: Config[] };
 export function startJob(): Wiring {
-  return { equipment: 0, cables: [] };
+  return { equipment: 0, cables: [], configs: defaults() };
 }
 export const terminals = [
   "router",
@@ -78,7 +79,18 @@ export function evaluateJob(wiring: Wiring) {
         ok: false,
         text: name + "が端末同士の直結です。ルーターへ届きません。",
       };
-    return { ok: true, text: name + "が家庭内LANに接続できました。" };
+    const config = wiring.configs[targets[i]];
+    if (config.prefix !== 24 || !config.ip.startsWith("192.168.1."))
+      return {
+        ok: false,
+        text: name + "の設定を家庭内の 192.168.1.0/24 に合わせよう。",
+      };
+    const result = probe(wiring.cables, wiring.configs, targets[i], "router");
+    if (!result.ok) return { ok: false, text: name + "：" + result.text };
+    return {
+      ok: true,
+      text: name + "が家庭内LANに接続できました。" + result.text,
+    };
   });
   results.push({
     ok: cost <= job.budget,

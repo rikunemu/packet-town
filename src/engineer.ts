@@ -1,3 +1,4 @@
+import { setupSettings } from "./settings";
 import { setupFloor } from "./floor-ui";
 import {
   homeRequest as job,
@@ -33,6 +34,10 @@ export function setupEngineer() {
   get("purpose").textContent = job.purpose;
   get("constraint").textContent = job.constraint;
   let wiring = startJob();
+  const settings = setupSettings(
+    () => wiring,
+    () => draw(),
+  );
   const equipment = job.equipment.map((device, i) => {
     const button = document.createElement("button");
     button.textContent = device.name + " " + device.price + "G";
@@ -88,6 +93,7 @@ export function setupEngineer() {
     return button;
   }
   function draw() {
+    settings.clearRoute();
     selected = null;
     const state = evaluateJob(wiring);
     equipment.forEach((button, i) =>
@@ -127,6 +133,7 @@ export function setupEngineer() {
     equipment[0].focus();
   };
   get("testJob").onclick = () => {
+    if (!settings.ready()) return;
     const state = evaluateJob(wiring);
     const report = get("report");
     const heading = document.createElement("b");
@@ -143,6 +150,7 @@ export function setupEngineer() {
   };
   get("retry").onclick = () => {
     wiring = startJob();
+    settings.reset();
     draw();
     equipment[0].focus();
   };
